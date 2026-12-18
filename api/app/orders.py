@@ -11,7 +11,7 @@ def list_orders(user=Depends(current_user)):
     return [
         order
         for order in store.orders.values()
-        if order["customer_id"] == user["customer_id"]
+        if order["customer_id"] == user["id"]
     ]
 
 
