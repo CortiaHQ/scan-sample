@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import os
 import random
+from typing import Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Header, HTTPException
@@ -41,7 +42,7 @@ class ResetConfirmRequest(BaseModel):
     new_password: str
 
 
-def _user_for_email(email: str) -> dict[str, str] | None:
+def _user_for_email(email: str) -> Optional[dict[str, str]]:
     return next((user for user in users.values() if user["email"] == email), None)
 
 
@@ -81,7 +82,7 @@ def login(request: LoginRequest) -> dict[str, str]:
     return {"token": f"{user_id}.{_signature(user_id)}"}
 
 
-def current_user(authorization: str | None = Header(default=None)) -> dict[str, str]:
+def current_user(authorization: Optional[str] = Header(default=None)) -> dict[str, str]:
     if authorization is None or not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Invalid token")
 
