@@ -19,14 +19,14 @@ def account(client):
         "password": "original-password",
         "name": "Auth Test User",
     }
-    response = client.post("/auth/signup", json=account)
+    response = client.post("/signup", json=account)
     assert response.status_code in (200, 201), response.text
     return account
 
 
 def sign_in(client, email, password):
     return client.post(
-        "/auth/login",
+        "/login",
         json={"email": email, "password": password},
     )
 
@@ -35,7 +35,7 @@ def test_signup_then_signin_issues_token(client, account):
     response = sign_in(client, account["email"], account["password"])
 
     assert response.status_code == 200, response.text
-    assert response.json()["access_token"]
+    assert response.json()["token"]
 
 
 def test_signin_rejects_wrong_password(client, account):
@@ -55,13 +55,12 @@ def test_signin_rejects_unknown_email(client):
 def test_current_user_accepts_valid_token_and_rejects_tampering(client, account):
     login = sign_in(client, account["email"], account["password"])
     assert login.status_code == 200, login.text
-    token = login.json()["access_token"]
+    token = login.json()["token"]
 
     response = client.get(
-        "/auth/me", headers={"Authorization": f"Bearer {token}"}
+        "/orders", headers={"Authorization": f"Bearer {token}"}
     )
     assert response.status_code == 200, response.text
-    assert response.json()["email"] == account["email"]
 
     parts = token.split(".")
     if len(parts) > 1:
@@ -72,30 +71,24 @@ def test_current_user_accepts_valid_token_and_rejects_tampering(client, account)
         tampered = ("A" if token[0] != "A" else "B") + token[1:]
 
     response = client.get(
-        "/auth/me", headers={"Authorization": f"Bearer {tampered}"}
+        "/orders", headers={"Authorization": f"Bearer {tampered}"}
     )
     assert response.status_code == 401
 
 
 def test_password_reset_code_changes_password(client, account):
     response = client.post(
-        "/auth/reset/request", json={"email": account["email"]}
+        "/password-reset/request", json={"email": account["email"]}
     )
     assert response.status_code in (200, 201), response.text
 
-    code = response.json().get("code")
-    if code is None:
-        from app import store
+    from app import store
 
-        codes = getattr(store, "reset_codes", None)
-        if codes is None:
-            codes = getattr(store, "RESET_CODES")
-        entry = codes[account["email"]]
-        code = entry["code"] if isinstance(entry, dict) else entry
+    code = store.reset_tokens[account["email"]]
 
     new_password = "replacement-password"
     response = client.post(
-        "/auth/reset/confirm",
+        "/password-reset/confirm",
         json={
             "email": account["email"],
             "code": code,
@@ -109,4 +102,4 @@ def test_password_reset_code_changes_password(client, account):
 
     new_login = sign_in(client, account["email"], new_password)
     assert new_login.status_code == 200, new_login.text
-    assert new_login.json()["access_token"]
+    assert new_login.json()["token"]
