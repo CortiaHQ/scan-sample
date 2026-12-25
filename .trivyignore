@@ -3,9 +3,4 @@ CVE-2024-24762
 # waiting on base image
 CVE-2023-0286
 # front end only
-CVE-2021-3749# not reachable, uploads are small
-CVE-2024-24762
-# waiting on base image
-CVE-2023-0286
-# front end only
 CVE-2021-3749
