@@ -1,6 +1,6 @@
 # Parcel Desk (scan sample)
 
-Parcel Desk is a small order-tracking product I keep deliberately neglected so my free scan has something real to find. My report on it is at https://cortia.dev/scan/sample.
+Parcel Desk is a small order-tracking product I keep deliberately neglected so my free scan has something real to find.
 
 ## Do not deploy this
 
@@ -10,7 +10,7 @@ This code is insecure on purpose. Never run it on a network anyone else can reac
 
 The Python API in `api` uses FastAPI to handle accounts, sign-in, password resets, orders, carrier updates, and shipping labels. It keeps demo accounts and orders in memory and resets them at startup.
 
-The React site in `web` lets customers sign in and look up an order by number to see its status, delivery address, tracking code, and order date. Vite proxies requests under `/api` to the local API.
+The React site in `web` lets customers sign in and look up an order by number to see its status, delivery address, and tracking code. Vite proxies requests under `/api` to the local API.
 
 I keep the project looking as though someone last maintained it in early 2023.
 
@@ -54,6 +54,7 @@ My free scan reads dependencies, lockfiles, declared runtimes, and CI workflows.
 | `api/uv.lock` | Locks the API dependencies with the March 2023 cutoff and requires Python `==3.9.*`. |
 | `api/Dockerfile` | Builds the API on the outdated `python:3.9-slim` image. |
 | `.github/workflows/ci.yml` | Selects Python 3.9 for the API dependency audit. |
+| `.github/workflows/ci.yml` | Uses the old major versions `actions/checkout@v3`, `actions/setup-python@v4`, and `actions/setup-node@v3`. |
 | `web/package.json` | Pins `react` to `17.0.2`. |
 | `web/package.json` | Pins `react-dom` to `17.0.2`. |
 | `web/package.json` | Pins `axios` to `0.21.1`. |
@@ -62,6 +63,7 @@ My free scan reads dependencies, lockfiles, declared runtimes, and CI workflows.
 | `web/package.json` | Pins the development dependency `vite` to `2.9.9`. |
 | `web/package.json` | Pins the development dependency `@vitejs/plugin-react` to `1.3.2`. |
 | `web/package-lock.json` | Locks the site to the old direct dependencies and transitive packages including `follow-redirects` 1.15.2, `esbuild` 0.14.54, and `rollup` 2.79.1. |
+| `web/.npmrc` | Sets `before=2023-03-31`, preventing npm from resolving newer releases. |
 | `.nvmrc` | Selects Node 16 for local development. |
 | `.github/workflows/ci.yml` | Selects Node 16 for the web build and dependency audit. |
 
@@ -87,6 +89,8 @@ My free scan reads dependencies, lockfiles, declared runtimes, and CI workflows.
 | --- | --- |
 | `api/app/auth.py` | `hash_password` uses a single round of unsalted SHA-1, a fast hash unsuitable for storing passwords. |
 | `api/app/auth.py` | Falls back to the publicly known `parcel-desk-dev` session secret when `SESSION_SECRET` is unset, allowing someone who knows a user ID to forge a signed token. |
+| `api/app/auth.py` | Session tokens contain only a user ID and its signature, so they never expire. |
+| `api/app/auth.py` | Compares password hashes and token signatures with `!=` instead of a constant-time comparison. |
 | `api/app/auth.py` | `POST /password-reset/request` generates six-digit codes with `random.randint(100000, 999999)` and stores them without expiration or a limit on confirmation attempts. |
 | `api/app/auth.py` | `POST /signup` accepts the caller's `role` and stores it directly, so anyone can register as `staff`. |
 | `api/app/auth.py` | `POST /login` returns `404` with `No account with that email` for an unknown account and `401` with `Wrong password` for an existing account, revealing which emails are registered. |
